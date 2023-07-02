@@ -1,0 +1,41 @@
+{
+  "name": "liveboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time collaborative Kanban board built with NestJS, Socket.IO, Redis and React.",
+  "license": "MIT",
+  "author": "Alami <https://ouali-alami.tech>",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "postinstall": "npm run prisma:generate -w @liveboard/api",
+    "dev": "npm run build:shared && concurrently -k -n shared,api,web -c gray,magenta,cyan \"npm run dev -w @liveboard/shared\" \"npm run dev -w @liveboard/api\" \"npm run dev -w @liveboard/web\"",
+    "build": "npm run build:shared && npm run build -w @liveboard/api && npm run build -w @liveboard/web",
+    "build:shared": "npm run build -w @liveboard/shared",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run build:shared && npm run test --workspaces --if-present",
+    "test:e2e": "npm run build:shared && npm run test:e2e -w @liveboard/api",
+    "db:migrate": "npm run db:migrate -w @liveboard/api",
+    "db:deploy": "npm run db:deploy -w @liveboard/api",
+    "db:seed": "npm run build:shared && npm run db:seed -w @liveboard/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.12.0",
+    "prettier": "^3.4.0",
+    "typescript": "~5.6.3",
+    "typescript-eslint": "^8.15.0"
+  }
+}

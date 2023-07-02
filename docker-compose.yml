@@ -1,0 +1,82 @@
+name: liveboard
+
+x-api: &api
+  image: liveboard-api
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  environment: &api-env
+    DATABASE_URL: postgresql://${POSTGRES_USER:-liveboard}:${POSTGRES_PASSWORD:-liveboard}@postgres:5432/${POSTGRES_DB:-liveboard}?schema=public
+    REDIS_URL: redis://redis:6379
+    JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+    JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+    PORT: 3000
+    CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-liveboard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-liveboard}
+      POSTGRES_DB: ${POSTGRES_DB:-liveboard}
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Runs once: applies migrations and seeds the demo data. Kept out of the API
+  # start-up so that scaled API instances never race each other to migrate.
+  migrate:
+    <<: *api
+    command: sh -c "npx prisma migrate deploy && node dist/database/seed.js"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  # No published port: every instance is reached through the `web` proxy,
+  # which is what makes `--scale api=2` possible.
+  api:
+    <<: *api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/api/health || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - '5173:80' # web app
+      - '3000:3000' # API + Swagger, load-balanced across API instances
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
