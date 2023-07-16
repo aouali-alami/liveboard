@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  memberships BoardMember[]
+  activities  Activity[]
+}
+
+model Board {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  members    BoardMember[]
+  columns    Column[]
+  cards      Card[]
+  activities Activity[]
+}
+
+model BoardMember {
+  boardId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([boardId, userId])
+  @@index([userId])
+}
+
+model Column {
+  id       String @id @default(uuid())
+  boardId  String
+  title    String
+  position Int
+
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[]
+
+  @@index([boardId])
+}
+
+model Card {
+  id          String   @id @default(uuid())
+  boardId     String
+  columnId    String
+  title       String
+  description String   @default("")
+  /// Fractional rank within the column, so a move rewrites a single row.
+  position    Float
+  /// Optimistic-concurrency token, incremented on every write.
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  board  Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  column Column @relation(fields: [columnId], references: [id], onDelete: Cascade)
+
+  @@index([columnId, position])
+  @@index([boardId])
+}
+
+/// Append-only log of board changes. `id` doubles as the sequence number
+/// clients use to fetch what they missed while disconnected.
+model Activity {
+  id        Int      @id @default(autoincrement())
+  boardId   String
+  userId    String
+  type      String
+  /// Not a foreign key: the entry must outlive a deleted card.
+  cardId    String?
+  cardTitle String
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([boardId, id])
+}
