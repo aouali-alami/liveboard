@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-focus;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-white hover:bg-ink/85;
+  }
+  .btn-quiet {
+    @apply btn border border-line bg-card text-ink hover:border-ink/40;
+  }
+  .btn-danger {
+    @apply btn text-danger hover:bg-danger/10;
+  }
+  .field {
+    @apply w-full rounded-md border border-line bg-card px-3 py-2 text-ink placeholder:text-muted/70 focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/25;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+}
+
+/* Sign-in illustration: Anna's cursor carries a card across the board, on a loop. */
+@keyframes demo-carry {
+  0%,
+  12% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate(0, -4px) rotate(-2deg);
+  }
+  48%,
+  100% {
+    transform: translate(var(--carry-x), var(--carry-y)) rotate(0deg);
+  }
+}
+
+.demo-carry {
+  animation: demo-carry 5s cubic-bezier(0.6, 0, 0.2, 1) infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
