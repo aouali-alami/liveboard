@@ -8,6 +8,10 @@
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socket.io)
 ![Redis](https://img.shields.io/badge/Redis-pub%2Fsub-DC382D?logo=redis&logoColor=white)
 
+[![LiveBoard demo: a card is dragged across the board while a teammate edits another](docs/media/liveboard-promo.gif)](docs/media/liveboard-promo.mp4)
+
+<sub>Click the preview for the full-resolution video.</sub>
+
 ---
 
 ## Features
